@@ -75,7 +75,7 @@
     if (channel) { sb.removeChannel(channel); channel = null; }
     const previousAccount = account; account = id; if (previousAccount) baseline = null; channelState = 'not connected';
     if (!account) { document.getElementById('review-notice')?.remove(); return; }
-    if (lastCheck && baseline === null) baseline = ready().map(fingerprint);
+    if (DB.team.length && baseline === null) baseline = ready().map(fingerprint);
     channel = sb.channel('review-ready-' + account).on('postgres_changes', {event: '*', schema: 'public', table: 'records', filter: 'kind=eq.evalreq'}, () => {
       clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 1200);
     }).subscribe(status => { channelState = status === 'SUBSCRIBED' ? 'live' : 'not connected'; render(); });
