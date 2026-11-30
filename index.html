@@ -1,7 +1,34 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SDP Portal - KAU ECE</title><link rel="stylesheet" href="style.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>/* Review-ready notices */
+.review-notice { border-left:4px solid #b28a21; margin-bottom:20px; }
+.review-notice h2 { margin:0 0 6px; font-size:20px; }
+.review-notice p { margin:5px 0 12px; }
+.review-notice-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.review-notice-head>div { min-width:0; }
+.review-notice-head>button { flex-shrink:0; }
+.review-ready-list { list-style:none; padding:0; margin:10px 0; max-height:280px; overflow:auto; }
+.review-ready-list li { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 0; border-bottom:1px solid var(--line); }
+.review-ready-list li>div { min-width:0; overflow-wrap:anywhere; }
+.review-ready-list strong { display:block; font-size:13px; }
+.review-ready-list span { display:block; font-size:12px; color:var(--mut); margin-top:5px; }
+.review-ready-list button { flex-shrink:0; }
+.review-notice-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 6px; }
+.review-notice summary { cursor:pointer; font-weight:600; padding:7px 0; }
+@media(max-width:600px) { .review-notice-head { flex-wrap:wrap; } .review-ready-list li { align-items:flex-start; flex-direction:column; gap:8px; } }
+
+@media(max-width:700px) {
+ body { display:block; }
+ aside { width:100%; height:auto; position:relative; }
+ aside nav { display:flex; flex-wrap:wrap; padding:4px; }
+ aside nav a { padding:9px 10px; border-left:0; border-bottom:3px solid transparent; }
+ aside nav a.on { border-bottom-color:var(--gold); }
+ aside .userbox { padding:10px 16px; }
+ main { width:100%; min-width:0; padding:18px 14px; }
+ .review-notice { width:100%; }
+}
+</style></head>
 <body>
 <div id="login" class="hide"><h1>SDP Portal</h1><div class="sub">EE 499 Senior Design Project - KAU ECE<br>Sign in</div>
 <label>Email</label><input type="text" id="lemail" value="amadbouly22@gmail.com">
@@ -14,5 +41,6 @@
 </aside>
 <main id="main" class="hide"></main>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
-<script src="app.js?v=48"></script><script src="views.js?v=48"></script><script src="eval.js?v=48"></script><script src="ai.js?v=48"></script><script src="rubrics.js?v=48"></script><script src="formrubric.js?v=48"></script><script src="exports.js?v=48"></script><script src="suggest.js?v=48"></script><script src="minutes.js?v=48"></script><script src="dash.js?v=48"></script><script src="proposals.js?v=48"></script>
+<script src="app.js?v=49"></script><script src="views.js?v=49"></script><script src="eval.js?v=49"></script><script src="ai.js?v=49"></script><script src="rubrics.js?v=49"></script><script src="formrubric.js?v=49"></script><script src="exports.js?v=49"></script><script src="suggest.js?v=49"></script><script src="minutes.js?v=49"></script><script src="dash.js?v=49"></script><script src="proposals.js?v=49"></script>
+<script src="notifications.js?v=49"></script>
 </body></html>
