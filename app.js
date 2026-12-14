@@ -1,6 +1,6 @@
 const SB_URL='https://zndgoxfelkvsycnkwvxk.supabase.co';
 const SB_KEY='sb_publishable_wqNkYrd-cvp_v8q1yuZKAg_ufPtLKZC';
-const sb=supabase.createClient(SB_URL,SB_KEY);
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit'}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let DB={idea:[],proposal:[],team:[],meeting:[],evaluation:[],document:[],evalreq:[],rubric:[]};
@@ -38,5 +38,28 @@ $('#lbtn').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({ema
   if(error){$('#lerr').textContent=error.message}else{$('#lpass').value='';boot()}};
 $('#lpass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lbtn').click()});
 $('#logout').onclick=async e=>{e.preventDefault();await sb.auth.signOut();boot()};
+$('#forgot').onclick=async e=>{e.preventDefault();const em=$('#lemail').value.trim();
+  if(!em){$('#lerr').textContent='Enter your email above first.';return}
+  $('#lerr').textContent='Sending...';const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+  $('#lerr').textContent=error?('Error: '+error.message):'Reset email sent. Open the link in it to choose a new password.'};
+sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){$('#login').classList.remove('hide');$('#side').classList.add('hide');$('#main').classList.add('hide');$('#lform').classList.add('hide');$('#resetbox').classList.remove('hide')}});
+$('#rbtn').onclick=async()=>{const p1=$('#rpass1').value,p2=$('#rpass2').value;
+  if(p1.length<6){$('#rerr').textContent='Password must be at least 6 characters.';return}
+  if(p1!==p2){$('#rerr').textContent='Passwords do not match.';return}
+  $('#rerr').textContent='Saving...';const {error}=await sb.auth.updateUser({password:p1});
+  if(error){$('#rerr').textContent='Error: '+error.message;return}
+  alert('Password updated. You are signed in with the new password.');location.hash='';boot()};
+$('#chpw').onclick=async e=>{e.preventDefault();openModal(`<h2>Change password</h2>
+  <label>New password</label><input type="password" id="cp1" style="width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px" autocomplete="new-password">
+  <label>Confirm new password</label><input type="password" id="cp2" style="width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px" autocomplete="new-password">
+  <div class="err" id="cperr"></div>
+  <div style="margin-top:12px;text-align:right"><button class="btn ghost" onclick="closeModal()">Cancel</button> <button class="btn" id="cpbtn">Update password</button></div>`);
+  $('#cpbtn').onclick=async()=>{const p1=$('#cp1').value,p2=$('#cp2').value;
+    if(p1.length<6){$('#cperr').textContent='Password must be at least 6 characters.';return}
+    if(p1!==p2){$('#cperr').textContent='Passwords do not match.';return}
+    $('#cperr').textContent='Saving...';const {error}=await sb.auth.updateUser({password:p1});
+    if(error){$('#cperr').textContent='Error: '+error.message;return}
+    closeModal();alert('Password updated. Use it next time you sign in.')}};
+
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 boot();
