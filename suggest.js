@@ -25,6 +25,39 @@ function sugFind(team,stage,role){
 function sugSource(team,stage){ // report text available for this team and stage
   return (DB.evalreq||[]).filter(r=>r.team===team&&r.stage===stage&&r.report_text&&r.report_text.length>=200).pop();
 }
+// Evaluator-edited Final Report ratings: re-derive band labels and align wording at save
+function bandWord(v){return v>=9?'Exemplary':v>=7?'Satisfactory':v>=5?'Developing':v>=2?'Unsatisfactory':'Unacceptable'}
+function bandCase(orig,nb){return /^[A-Z]/.test(orig)?nb:nb.toLowerCase()}
+function adjustCommentBand(cm,nb){
+  if(!cm)return cm;
+  const alt='Exemplary|Satisfactory|Developing|Unsatisfactory|Unacceptable';
+  cm=cm.replace(new RegExp('(^|\\.\\s)('+alt+')( band)(?=\\s*[:.])','gi'),(m,pre,b,tail)=>pre+bandCase(b,nb)+tail);
+  cm=cm.replace(new RegExp('((?:[Mm]eets|[Ss]atisfies|[Mm]et) the )('+alt+')( band)','gi'),(m,pre,b,tail)=>pre+bandCase(b,nb)+tail);
+  cm=cm.replace(new RegExp('\\b('+alt+')( band)(?= (?:met|satisfied|achieved|confirmed))','gi'),(m,b,tail)=>bandCase(b,nb)+tail);
+  return cm;
+}
+function rederiveSeparate(o,baseScores){
+  const S=STAGES[o.stage];if(!S||!S.separate)return o;
+  const changed=[];
+  o.summary=String(o.summary||'').replace(/\n\nEvaluator adjustments on save:[\s\S]*$/,'');
+  Object.keys(o.scores).forEach(gi=>{S.g[gi][2].forEach((c,ci)=>{
+    const v=o.scores[gi][ci];if(v==null)return;
+    const nb=bandWord(v);
+    let cm=String(o.comments[gi][ci]||'').replace(/\s*\[Evaluator adjusted the rating from[^\]]*\]/g,'');
+    cm=adjustCommentBand(cm,nb);
+    const bv=baseScores&&baseScores[gi]?baseScores[gi][ci]:null;
+    if(bv!=null&&bv!==v){changed.push({c,from:bv,to:v});
+      cm=(cm?cm+' ':'')+'[Evaluator adjusted the rating from '+bv+' ('+bandWord(bv)+') to '+v+' ('+nb+'); the evidence notes above are retained from the suggested draft.]'}
+    o.comments[gi][ci]=cm;
+  })});
+  if(changed.length){
+    const vs=Object.values(o.scores).flat().filter(x=>x!=null);
+    const mean=vs.length?(vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(1):'-';
+    o.summary=(o.summary||'')+'\n\nEvaluator adjustments on save: '+changed.map(x=>x.c+' '+x.from+' to '+x.to+' ('+bandWord(x.from)+' to '+bandWord(x.to)+')').join('; ')+'. Recomputed mean of the 15 ratings: '+mean+'/10. Band labels in this evaluation follow the evaluator\'s ratings; evidence comments are retained from the suggested draft where factual.';
+  }
+  return o;
+}
+function sugBaselineScores(reqId,stage){const r=(DB.evalreq||[]).find(x=>x.id===reqId);if(!r||!r.draft)return null;return sugParse(r.draft,stage).scores}
 function descOf(st,c){const d=(window.FORM_DESC||{})[st];if(!d||!d[c])return '';return '<details class="fdesc"><summary>Official form descriptors</summary>'+d[c].map((t,i)=>'<div><b>'+FORM_BANDS[i]+'</b>: '+esc(t)+'</div>').join('')+'</details>'}
 function view_evals(m){
   if(!DB.team.length){m.innerHTML=head('Evaluations','Add a team first.')+'<div class="panel">Go to Teams and add a team.</div>';return}
@@ -64,13 +97,13 @@ function view_evals(m){
   recalc();
   $('#et').onchange=e=>{EV.team=e.target.value;const dd=teamDefaults(EV.team,true);if(separate)delete dd.stage;delete dd.fromReq;Object.assign(EV,dd);route()};$('#es').onchange=e=>{EV.stage=e.target.value;route()};$('#er').onchange=e=>{EV.role=e.target.value;route()};
   const collect=()=>{const scores={},comments={};S.g.forEach((g,gi)=>{scores[gi]=[...m.querySelectorAll(`.rng[data-g="${gi}"]`)].map(x=>x.dataset.unset==='1'?null:+x.value);comments[gi]=g[2].map((_,ci)=>m.querySelector(`[data-cg="${gi}"][data-cc="${ci}"]`).value)});return {team:EV.team,stage:EV.stage,role:EV.role,scores,comments,summary:$('#sum').value,date:new Date().toISOString().slice(0,10)}};
-  $('#saveev').onclick=async()=>{const o0=collect();const o=saved&&saved.id?{...saved,...o0}:o0;if(separate&&(Object.values(o.scores).flat().some(x=>x==null)||!o.summary.trim())){alert('Choose all 15 ratings and enter Comments before saving.');return}if(!separate&&o.scores&&Object.values(o.scores).flat().some(x=>x==null)&&!confirm('Some criteria are not scored. They count as 0 in the total. Commit anyway?'))return;if(saved&&saved.id)o.id=saved.id;if(useSug){o.committed=true;o.from_suggestion=sg.req.id}if(await save('evaluation',o))route()};
+  $('#saveev').onclick=async()=>{const o0=collect();const o=saved&&saved.id?{...saved,...o0}:o0;if(separate){const sugId=useSug?sg.req.id:(saved&&saved.from_suggestion);if(sugId)rederiveSeparate(o,sugBaselineScores(sugId,EV.stage))}if(separate&&(Object.values(o.scores).flat().some(x=>x==null)||!o.summary.trim())){alert('Choose all 15 ratings and enter Comments before saving.');return}if(!separate&&o.scores&&Object.values(o.scores).flat().some(x=>x==null)&&!confirm('Some criteria are not scored. They count as 0 in the total. Commit anyway?'))return;if(saved&&saved.id)o.id=saved.id;if(useSug){o.committed=true;o.from_suggestion=sg.req.id}if(await save('evaluation',o))route()};
   if($('#reqsug'))$('#reqsug').onclick=async()=>{const s=sugSource(EV.team,EV.stage);const msg=$('#sugmsg');
     if(!s||(separate&&!s.pdf_path)){msg.innerHTML=' <b style="color:#b42318">No report text for this team and stage is stored. Upload the report under Evaluation Drafts first.</b>';return}
     const ok=await save('evalreq',{team:EV.team,stage:EV.stage,mode:SUG_MODE[EV.role],file:s.file,...(separate?{pdf_path:s.pdf_path,pdf_name:s.pdf_name||s.file}:{}),status:'pending',report_text:s.report_text,rubric:rubricSnapshot(EV.stage),prechecks:preChecks(s.report_text,EV.stage),draft:'',notes:'',wants:'per-criterion SCORE lines for the Evaluations form'});
     if(ok)route()};
   if($('#loadsug'))$('#loadsug').onclick=()=>{if(confirm('Replace the form values with the suggestion? Your saved evaluation is not changed until you commit.')){window.__loadSug=true;window.__forceSug=true;route()}};
-  const formExport=async kind=>{const o=collect();const one=x=>String(x||'').replace(/\s*\n\s*/g,' ');let d='';S.g.forEach((g,gi)=>g[2].forEach((c,ci)=>{d+='SCORE | '+c+' | '+(o.scores[gi][ci]==null?'n/a':o.scores[gi][ci])+' | '+one(o.comments[gi][ci])+'\n'}));d+='SUMMARY | '+one(o.summary)+'\n';
+  const formExport=async kind=>{const o=collect();if(separate){const sugId=useSug?sg.req.id:(saved&&saved.from_suggestion);if(sugId)rederiveSeparate(o,sugBaselineScores(sugId,EV.stage))}const one=x=>String(x||'').replace(/\s*\n\s*/g,' ');let d='';S.g.forEach((g,gi)=>g[2].forEach((c,ci)=>{d+='SCORE | '+c+' | '+(o.scores[gi][ci]==null?'n/a':o.scores[gi][ci])+' | '+one(o.comments[gi][ci])+'\n'}));d+='SUMMARY | '+one(o.summary)+'\n';
     const r={team:o.team,stage:o.stage,mode:o.role,status:saved?'committed evaluation':'working copy (not committed)',file:'',draft:d};
     try{$('#live').textContent='Preparing...';const x=kind==='docx'?await exportDocx(r,d):await exportXlsx(r,d);window.__lastExport={name:x.name,size:x.blob.size,blob:x.blob};dlBlob(x.name,x.blob);$('#live').textContent='Saved '+x.name}catch(e){$('#live').textContent='Export failed: '+e.message}};
   $('#docxev').onclick=()=>formExport('docx');$('#xlsxev').onclick=()=>formExport('xlsx');
