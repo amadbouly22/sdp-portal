@@ -10,6 +10,14 @@ aside{width:230px;background:var(--green);color:#eafff6;display:flex;flex-direct
 .brand b{font-size:15px;display:block;letter-spacing:.3px}
 .brand span{font-size:11px;opacity:.75}
 nav{padding:10px 0;flex:1}
+:root{--green:#0b4d3a;--green2:#0f6a4e;--gold:#c9a227;--bg:#f4f6f5;--ink:#1d2521;--mut:#6b7670;--line:#dde4e0;--red:#b3261e;--amber:#a05a00;--ok:#1b7f4b}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+aside{width:230px;background:var(--green);color:#eafff6;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.15)}
+.brand b{font-size:15px;display:block;letter-spacing:.3px}
+.brand span{font-size:11px;opacity:.75}
+nav{padding:10px 0;flex:1}
 nav a{display:flex;gap:10px;align-items:center;padding:10px 18px;color:#dff5ec;text-decoration:none;font-size:14px;border-left:3px solid transparent}
 nav a:hover{background:rgba(255,255,255,.07)}
 nav a.on{background:rgba(255,255,255,.12);border-left-color:var(--gold);color:#fff;font-weight:600}
@@ -93,11 +101,11 @@ tr.termhdr td{font-weight:700;font-size:13px;padding:6px 10px}tr.termhdr.tm1 td{
    layer behind the modal and above the page background so it shows on every
    view without touching text contrast; it is removed in print. */
 #aim-wm{position:fixed;top:0;right:0;bottom:0;left:230px;background:url("aim-watermark.png") center center/460px auto no-repeat;opacity:.09;mix-blend-mode:multiply;pointer-events:none;user-select:none;z-index:3}
-#brandline{position:fixed;left:230px;right:0;bottom:0;z-index:4;padding:7px 16px;text-align:center;font-size:11px;color:var(--mut);pointer-events:none;background:linear-gradient(to top,rgba(244,246,245,.94),rgba(244,246,245,0))}
+#brandline{position:fixed;left:230px;right:0;bottom:0;z-index:4;height:34px;display:flex;align-items:center;justify-content:center;padding:0 16px;font-size:11px;color:var(--mut);pointer-events:none;background:linear-gradient(to top,var(--bg) 64%,rgba(244,246,245,0))}
 #brandline span[lang="ar"]{display:none}
 html[lang^="ar"] #brandline span[lang="en"],html[dir="rtl"] #brandline span[lang="en"]{display:none}
 html[lang^="ar"] #brandline span[lang="ar"],html[dir="rtl"] #brandline span[lang="ar"]{display:inline}
-body{padding-bottom:30px}
+body{padding-bottom:44px}
 .ps-copy{margin-top:10px;padding-top:6px;border-top:1px solid var(--line);font-size:11px;color:var(--mut);text-align:center}
-@media(max-width:700px){#aim-wm{left:0;background-size:260px auto}#brandline{left:0;padding-bottom:9px}}
+@media(max-width:700px){#aim-wm{left:0;background-size:260px auto}#brandline{left:0}}
 @media print{#aim-wm,#brandline{display:none!important}.ps-print .ps-copy{font-size:8pt}}
